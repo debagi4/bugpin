@@ -84,20 +84,30 @@ describe('Postgres repositories under concurrency', () => {
     expect(stored).toMatchObject({ defaultEmailEnabled: false, defaultNotifyOnDeletion: false });
   });
 
-  it('keeps project positions distinct when reordering races a create', async () => {
+  it('applies each reorder as a whole while another reorder and a create race it', async () => {
     const projects = [];
     for (const name of ['A', 'B', 'C', 'D', 'E'])
       projects.push(await projectsRepo.create({ name }));
+    const forward = projects.map((project) => project.id);
+    const backward = [...forward].reverse();
 
     await Promise.all([
-      projectsRepo.reorder(projects.map((project) => project.id)),
+      projectsRepo.reorder(forward),
       projectsRepo.create({ name: 'F' }),
-      projectsRepo.reorder(projects.map((project) => project.id).reverse()),
+      projectsRepo.reorder(backward),
     ]);
 
-    const positions = (await pg.all<{ position: number }>('SELECT position FROM projects')).map(
-      (row) => row.position
+    // Some serial order of the three must explain the result: the five listed projects
+    // are in one of the two requested orders, at consecutive positions (shifted by one if
+    // the create ran last). Interleaved statements would mix the two orders.
+    const rows = await pg.all<{ id: string; position: number }>(
+      `SELECT id, position FROM projects WHERE id IN (${forward.map(() => '?').join(', ')}) ORDER BY position`,
+      ...forward
     );
-    expect(new Set(positions).size).toBe(positions.length);
+    const order = rows.map((row) => row.id);
+    expect([forward, backward]).toContainEqual(order);
+    const first = rows[0].position;
+    expect([0, 1]).toContain(first);
+    expect(rows.map((row) => row.position)).toEqual([0, 1, 2, 3, 4].map((i) => first + i));
   });
 });

@@ -10,7 +10,8 @@ import { rateLimiter } from '../../middleware/rate-limit.js';
 import { getClientIp } from '../../utils/client-ip.js';
 import { logger } from '../../utils/logger.js';
 import type { ForkConfig } from '../config.js';
-import type { User } from '@shared/types';
+import type { User, UserRole } from '@shared/types';
+import { accessTokenClaims, nameFromClaims, roleFromClaims } from './claims.js';
 import { localLoginAllowed } from '../login-policy.js';
 
 type OidcConfig = NonNullable<ForkConfig['oidc']>;
@@ -27,6 +28,7 @@ type SsoError =
   | 'email_missing'
   | 'email_unverified'
   | 'no_account'
+  | 'no_role'
   | 'account_disabled';
 
 interface PendingFlow {
@@ -36,13 +38,6 @@ interface PendingFlow {
   redirectUri: string;
 }
 
-/**
- * "Sign in with SSO" via OpenID Connect (authorization code flow with PKCE).
- *
- * Only existing BugPin accounts may sign in; the provider's verified email selects the
- * account. The provider is responsible for MFA, so BugPin's own second factor is not asked
- * for. A successful sign-in creates the same session as a password sign-in.
- */
 /**
  * An invited user who has not set a password yet is inactive. Signing in through the
  * provider proves the address just like the invitation link would, so it accepts the
@@ -56,6 +51,29 @@ async function acceptInvitation(user: User): Promise<User | null> {
   const accepted = await usersRepo.acceptInvitation(user.id, token, '');
   if (accepted) logger.info('Invitation accepted through OIDC', { userId: user.id });
   return accepted;
+}
+
+/**
+ * "Sign in with SSO" via OpenID Connect (authorization code flow with PKCE).
+ *
+ * The provider's verified email selects the BugPin account. Without OIDC_ROLES_CLAIM only
+ * existing accounts may sign in; with it, the provider's role decides access and the
+ * account is created on first sign-in (ADMIN_EMAIL, the break-glass admin, keeps its role).
+ * The display name follows the provider on every sign-in. The provider is responsible for
+ * MFA, so BugPin's own second factor is not asked for. A successful sign-in creates the
+ * same session as a password sign-in.
+ */
+/** Account for a first sign-in; a concurrent first sign-in may have created it already */
+async function createUser(email: string, name: string | null, role: UserRole): Promise<User> {
+  try {
+    const user = await usersRepo.create({ email, passwordHash: '', name: name ?? email, role });
+    logger.info('User created through OIDC', { userId: user.id, email, role });
+    return user;
+  } catch (error) {
+    const existing = await usersRepo.findByEmail(email);
+    if (existing) return existing;
+    throw error;
+  }
 }
 
 export function createOidcRoutes(settings: OidcConfig): Hono {
@@ -149,7 +167,9 @@ export function createOidcRoutes(settings: OidcConfig): Hono {
       }
       const flow = JSON.parse(stored) as PendingFlow;
 
-      let email: string | undefined;
+      let email: string;
+      let name: string | null;
+      let role: UserRole | null = null;
       try {
         const configuration = await provider();
         // The provider redirected to flow.redirectUri; validate against that exact URL
@@ -162,7 +182,8 @@ export function createOidcRoutes(settings: OidcConfig): Hono {
           expectedNonce: flow.nonce,
           idTokenExpected: true,
         });
-        let claims: Record<string, unknown> = tokens.claims() ?? {};
+        const idClaims: Record<string, unknown> = tokens.claims() ?? {};
+        let claims = idClaims;
         if (typeof claims.email !== 'string') {
           claims = await oidc.fetchUserInfo(configuration, tokens.access_token, String(claims.sub));
         }
@@ -176,7 +197,18 @@ export function createOidcRoutes(settings: OidcConfig): Hono {
           });
           return fail(c, 'email_unverified');
         }
-        email = claims.email.trim();
+        email = claims.email.trim().toLowerCase();
+        name = nameFromClaims(claims) ?? nameFromClaims(idClaims);
+        if (settings.rolesClaim && email !== config.adminEmail) {
+          role = roleFromClaims(
+            [claims, idClaims, accessTokenClaims(tokens.access_token)],
+            settings.rolesClaim
+          );
+          if (!role) {
+            logger.warn('OIDC sign-in refused: no BugPin role from the provider', { email });
+            return fail(c, 'no_role');
+          }
+        }
       } catch (error) {
         logger.warn('OIDC sign-in failed', {
           error: error instanceof Error ? error.message : error,
@@ -185,6 +217,7 @@ export function createOidcRoutes(settings: OidcConfig): Hono {
       }
 
       let user = await usersRepo.findByEmail(email);
+      if (!user && role) user = await createUser(email, name, role);
       if (!user) {
         logger.warn('OIDC sign-in refused: no BugPin account', { email });
         return fail(c, 'no_account');
@@ -195,6 +228,14 @@ export function createOidcRoutes(settings: OidcConfig): Hono {
       if (!user.isActive) {
         logger.warn('OIDC sign-in refused: account disabled', { userId: user.id });
         return fail(c, 'account_disabled');
+      }
+
+      const changes: { role?: UserRole; name?: string } = {};
+      if (role && user.role !== role) changes.role = role;
+      if (name && user.name !== name) changes.name = name;
+      if (changes.role || changes.name) {
+        user = (await usersRepo.update(user.id, changes)) ?? user;
+        if (changes.role) logger.info('Role updated from OIDC', { userId: user.id, role });
       }
 
       // Under OIDC_ONLY the local password is unusable, so a pending "change your password"

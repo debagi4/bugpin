@@ -28,9 +28,12 @@ const REDIRECT_URI = 'http://bugpin.test/api/auth/oidc/callback';
 interface Identity {
   email: string;
   email_verified?: boolean | string;
+  [claim: string]: unknown;
 }
 
 let identity: Identity = { email: 'alice@example.com', email_verified: true };
+/** Extra claims of the access token, which the fake provider issues as a JWT like Keycloak */
+let accessClaims: Record<string, unknown> = {};
 const pending = new Map<string, { nonce: string; challenge: string }>();
 let idp: ReturnType<typeof Bun.serve>;
 let issuer = '';
@@ -110,7 +113,11 @@ async function startIdentityProvider() {
         }
         const now = Math.floor(Date.now() / 1000);
         return Response.json({
-          access_token: 'access',
+          access_token: await signIdToken({
+            iss: issuer,
+            sub: `sub-${identity.email}`,
+            ...accessClaims,
+          }),
           token_type: 'Bearer',
           expires_in: 300,
           id_token: await signIdToken({
@@ -142,6 +149,7 @@ const settings = () => ({
   buttonLabel: 'Sign in with SSO',
   requireVerifiedEmail: true,
   only: false,
+  rolesClaim: undefined as string | undefined,
 });
 
 let app: ReturnType<typeof createOidcRoutes>;
@@ -201,6 +209,7 @@ beforeEach(() => {
   getDb().exec('DELETE FROM sessions');
   getDb().exec('DELETE FROM users');
   identity = { email: 'alice@example.com', email_verified: true };
+  accessClaims = {};
   forkConfig.oidc = null;
   app = createOidcRoutes(settings());
 });
@@ -278,6 +287,98 @@ describe('OIDC sign-in', () => {
     await usersRepo.update(invited.id, { isActive: false });
     const response = await signIn();
     expect(response.headers.get('location')).toBe('/admin/login?sso_error=account_disabled');
+  });
+
+  it('updates the display name from the provider on every sign-in', async () => {
+    const user = await createUser('alice@example.com');
+    identity = {
+      email: 'alice@example.com',
+      email_verified: true,
+      given_name: 'Alice',
+      family_name: 'Smith',
+    };
+    await signIn();
+    expect((await usersRepo.findById(user.id))?.name).toBe('Alice Smith');
+    identity = { ...identity, name: 'Alice S.' };
+    await signIn();
+    expect((await usersRepo.findById(user.id))?.name).toBe('Alice S.');
+  });
+
+  describe('with OIDC_ROLES_CLAIM', () => {
+    const claimPath = `resource_access.${CLIENT_ID}.roles`;
+    const grant = (...roles: string[]) => {
+      accessClaims = { resource_access: { [CLIENT_ID]: { roles } } };
+    };
+    beforeEach(() => {
+      app = createOidcRoutes({ ...settings(), rolesClaim: claimPath });
+    });
+
+    it('creates the account on first sign-in with the highest granted role', async () => {
+      identity = { email: 'Bob@Example.com', email_verified: true, name: 'Bob Builder' };
+      grant('viewer', 'editor', 'unrelated');
+
+      const response = await signIn();
+
+      expect(response.headers.get('location')).toBe('/admin/');
+      const user = await usersRepo.findByEmail('bob@example.com');
+      expect(user).toMatchObject({
+        email: 'bob@example.com',
+        name: 'Bob Builder',
+        role: 'editor',
+        isActive: true,
+      });
+      expect((await authService.login('bob@example.com', '')).success).toBe(false);
+    });
+
+    it('follows role changes made in the provider', async () => {
+      const user = await createUser('alice@example.com');
+      grant('admin');
+      await signIn();
+      expect((await usersRepo.findById(user.id))?.role).toBe('admin');
+      grant('viewer');
+      await signIn();
+      expect((await usersRepo.findById(user.id))?.role).toBe('viewer');
+    });
+
+    it('refuses users without a BugPin role, even with an account', async () => {
+      await createUser('alice@example.com');
+      grant('unrelated');
+      const response = await signIn();
+      expect(response.headers.get('location')).toBe('/admin/login?sso_error=no_role');
+      expect(cookieFrom(response, 'session')).toBeNull();
+    });
+
+    it('reads roles from the ID token when the provider puts them there', async () => {
+      identity = {
+        email: 'carol@example.com',
+        email_verified: true,
+        resource_access: { [CLIENT_ID]: { roles: ['viewer'] } },
+      };
+      await signIn();
+      expect((await usersRepo.findByEmail('carol@example.com'))?.role).toBe('viewer');
+    });
+
+    it('keeps accounts disabled in BugPin disabled', async () => {
+      await createUser('alice@example.com', { isActive: false });
+      grant('admin');
+      const response = await signIn();
+      expect(response.headers.get('location')).toBe('/admin/login?sso_error=account_disabled');
+    });
+
+    it('leaves the break-glass admin role alone', async () => {
+      const admin = await usersRepo.create({
+        email: config.adminEmail,
+        passwordHash: 'hash',
+        name: 'Admin',
+        role: 'admin',
+      });
+      identity = { email: config.adminEmail, email_verified: true };
+      grant('viewer');
+      expect((await signIn()).headers.get('location')).toBe('/admin/');
+      accessClaims = {};
+      expect((await signIn()).headers.get('location')).toBe('/admin/');
+      expect((await usersRepo.findById(admin.id))?.role).toBe('admin');
+    });
   });
 
   it('refuses disabled accounts', async () => {
