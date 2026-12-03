@@ -17,20 +17,23 @@ const auth = new Hono();
 
 // Login
 
-async function startSession(c: Context, result: LoginResult) {
+export async function setSessionCookie(c: Context, sessionId: string): Promise<void> {
   // Get session max age from settings
   const settings = await settingsRepo.getAll();
   const sessionMaxAgeSeconds = settings.sessionMaxAgeDays * 24 * 60 * 60;
 
   // Set session cookie
-  setCookie(c, 'session', result.session.id, {
+  setCookie(c, 'session', sessionId, {
     httpOnly: true,
     secure: config.isProd,
     sameSite: 'Lax',
     path: '/',
     maxAge: sessionMaxAgeSeconds,
   });
+}
 
+async function startSession(c: Context, result: LoginResult) {
+  await setSessionCookie(c, result.session.id);
   return c.json({ success: true, user: result.user });
 }
 

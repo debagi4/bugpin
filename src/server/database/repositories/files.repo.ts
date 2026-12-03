@@ -5,7 +5,7 @@ import type { FileRecord, FileType } from '@shared/types';
 
 // Database Row Type
 
-interface FileRow {
+export interface FileRow {
   id: string;
   report_id: string;
   type: FileType;
@@ -23,7 +23,7 @@ interface FileRow {
 
 // Row to Entity Mapping
 
-function mapRowToFile(row: FileRow): FileRecord {
+export function mapRowToFile(row: FileRow): FileRecord {
   return {
     id: row.id,
     reportId: row.report_id,

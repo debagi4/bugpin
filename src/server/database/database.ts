@@ -3,10 +3,13 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { config } from '../config.js';
 import { logger } from '../utils/logger.js';
+import { getExternalDatabase } from '../fork/external-database.js';
 
 let db: Database | null = null;
 
 export function getDb(): Database {
+  const external = getExternalDatabase(); // fork: Postgres plugin
+  if (external?.rawHandle) return external.rawHandle() as Database;
   if (!db) {
     throw new Error('Database not initialized. Call initDatabase() first.');
   }
@@ -18,6 +21,9 @@ export function getDb(): Database {
  * Creates the data directory and database file if they don't exist
  */
 export async function initDatabase(): Promise<void> {
+  const external = getExternalDatabase(); // fork: Postgres plugin, nothing on disk
+  if (external) return external.open();
+
   // Create data directories
   const dataDir = path.dirname(config.dbPath);
   if (!fs.existsSync(dataDir)) {
@@ -101,6 +107,9 @@ function assertNoUnknownMigrations(database: Database): void {
  * Creates all tables if they don't exist
  */
 export async function initSchema(): Promise<void> {
+  const external = getExternalDatabase(); // fork: Postgres plugin
+  if (external) return external.migrate();
+
   if (!db) {
     throw new Error('Database not initialized');
   }
@@ -525,6 +534,8 @@ export async function initSchema(): Promise<void> {
  * Applies all pending migrations from the migrations directory
  */
 export async function runMigrations(): Promise<void> {
+  if (getExternalDatabase()) return; // fork: the Postgres plugin migrates in initSchema()
+
   if (!db) {
     throw new Error('Database not initialized');
   }
@@ -609,6 +620,12 @@ export async function runMigrations(): Promise<void> {
  * Close the database connection
  */
 export function closeDatabase(): void {
+  const external = getExternalDatabase(); // fork: Postgres plugin
+  if (external) {
+    void external.close();
+    return;
+  }
+
   if (db) {
     db.close();
     db = null;

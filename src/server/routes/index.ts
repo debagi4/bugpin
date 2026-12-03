@@ -23,6 +23,7 @@ import { invitationsRoutes } from './api/invitations.js';
 import { twoFactorRoutes } from './api/two-factor.js';
 import { passkeyRoutes } from './api/passkeys.js';
 import { getEERoutes } from '../utils/ee.js';
+import { getForkRoutes } from '../fork/index.js';
 import { logger } from '../utils/logger.js';
 
 export function createApiRouter(): Hono {
@@ -31,6 +32,7 @@ export function createApiRouter(): Hono {
   // Mount core CE API routes
   api.route('/auth/two-factor', twoFactorRoutes);
   api.route('/auth/passkeys', passkeyRoutes);
+  for (const [path, routes] of getForkRoutes()) api.route(path, routes); // fork
   api.route('/auth', authRoutes);
   api.route('/reports', reportsRoutes);
   api.route('/reports', reporterMessagesRoutes);

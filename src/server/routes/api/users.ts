@@ -5,6 +5,7 @@ import { invitationsService } from '../../services/invitations.service.js';
 import { authMiddleware, authorize } from '../../middleware/auth.js';
 import { validate, schemas } from '../../middleware/validate.js';
 import { saveAvatar, deleteAllAvatars } from '../../storage/files.js';
+import { getAvatarStore } from '../../fork/avatar-store.js';
 import { config } from '../../config.js';
 import { settingsCacheService } from '../../services/settings-cache.service.js';
 import { resolvePathInside } from '../../utils/safe-path.js';
@@ -286,6 +287,8 @@ users.post('/me/avatar', authMiddleware, async (c) => {
 users.get('/me/avatar/:filename', authMiddleware, async (c) => {
   const currentUser = c.get('user') as User;
   const filename = c.req.param('filename');
+  const avatarStore = getAvatarStore(); // fork: S3 plugin
+  if (avatarStore) return avatarStore.serve(currentUser.id, filename);
 
   const filePath = resolvePathInside(config.avatarsDir, currentUser.id, filename);
   if (!filePath) {

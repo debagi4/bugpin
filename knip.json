@@ -7,6 +7,7 @@
   "tags": ["-lintignore"],
   "ignoreFiles": ["src/server/database/repositories/api-tokens.repo.ts"],
   "ignoreDependencies": ["@aws-sdk/client-s3"],
+  "ignoreUnresolved": ["./tests/fork/postgres-preload.ts"],
   "rules": {
     "exports": "warn",
     "types": "warn",

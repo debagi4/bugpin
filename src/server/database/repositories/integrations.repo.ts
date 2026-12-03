@@ -5,7 +5,7 @@ import type { Integration, IntegrationType, IntegrationConfig } from '@shared/ty
 
 // Database Row Type
 
-interface IntegrationRow {
+export interface IntegrationRow {
   id: string;
   project_id: string;
   type: IntegrationType;
@@ -20,7 +20,7 @@ interface IntegrationRow {
 
 // Row to Entity Mapping
 
-function mapRowToIntegration(row: IntegrationRow): Integration {
+export function mapRowToIntegration(row: IntegrationRow): Integration {
   return {
     id: row.id,
     projectId: row.project_id,

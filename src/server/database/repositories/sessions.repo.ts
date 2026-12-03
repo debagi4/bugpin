@@ -5,7 +5,7 @@ import type { Session } from '@shared/types';
 
 // Database Row Type
 
-interface SessionRow {
+export interface SessionRow {
   id: string;
   user_id: string;
   ip_address: string | null;
@@ -17,7 +17,7 @@ interface SessionRow {
 
 // Row to Entity Mapping
 
-function mapRowToSession(row: SessionRow): Session {
+export function mapRowToSession(row: SessionRow): Session {
   return {
     id: row.id,
     userId: row.user_id,

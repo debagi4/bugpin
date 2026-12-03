@@ -4,14 +4,14 @@ import type { Passkey } from '@shared/types';
 
 // Database Row Types
 
-interface TotpRow {
+export interface TotpRow {
   user_id: string;
   secret_encrypted: string;
   confirmed_at: string | null;
   last_used_step: number | null;
 }
 
-interface PasskeyRow {
+export interface PasskeyRow {
   id: string;
   user_id: string;
   credential_id: string;
@@ -51,7 +51,7 @@ export interface CreatePasskeyData {
   name: string;
 }
 
-function mapPasskey(row: PasskeyRow): PasskeyCredential {
+export function mapPasskey(row: PasskeyRow): PasskeyCredential {
   return {
     id: row.id,
     userId: row.user_id,

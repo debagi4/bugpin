@@ -10,6 +10,7 @@ import { config } from '../config.js';
 import { Result } from '../utils/result.js';
 import { logger } from '../utils/logger.js';
 import type { RelyingParty } from '../utils/relying-party.js';
+import { localLoginAllowed } from '../fork/login-policy.js';
 import type { User, Session } from '@shared/types';
 import type {
   AuthenticationResponseJSON,
@@ -33,7 +34,7 @@ export type LoginOutcome = LoginResult | TwoFactorChallenge;
 
 export type SecondFactorInput = { code: string } | { recoveryCode: string };
 
-async function createSessionForUser(
+export async function createSessionForUser(
   user: User,
   ipAddress?: string,
   userAgent?: string
@@ -88,6 +89,8 @@ export const authService = {
     ipAddress?: string,
     userAgent?: string
   ): Promise<Result<LoginOutcome>> {
+    if (!localLoginAllowed(email)) return Result.fail('Sign in with SSO', 'SSO_REQUIRED'); // fork
+
     // Find user by email
     const userWithPassword = await usersRepo.findByEmailWithPassword(email);
 
@@ -219,6 +222,8 @@ export const authService = {
   ): Promise<Result<LoginResult>> {
     const verified = await passkeyService.login(rp, challengeId, response);
     if (!verified.success) return verified;
+    if (!localLoginAllowed(verified.value.email))
+      return Result.fail('Sign in with SSO', 'SSO_REQUIRED'); // fork
     const result = await createSessionForUser(verified.value, ipAddress, userAgent);
     logger.info('User logged in with a passkey', { userId: verified.value.id });
     return Result.ok(result);

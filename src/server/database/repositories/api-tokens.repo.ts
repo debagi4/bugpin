@@ -6,7 +6,7 @@ import type { ApiToken, ApiTokenScope } from '@shared/types';
 
 // Database Row Type
 
-interface ApiTokenRow {
+export interface ApiTokenRow {
   id: string;
   user_id: string;
   name: string;
@@ -21,7 +21,7 @@ interface ApiTokenRow {
 
 // Row to Entity Mapping
 
-function mapRowToApiToken(row: ApiTokenRow): ApiToken {
+export function mapRowToApiToken(row: ApiTokenRow): ApiToken {
   return {
     id: row.id,
     userId: row.user_id,
@@ -35,7 +35,7 @@ function mapRowToApiToken(row: ApiTokenRow): ApiToken {
   };
 }
 
-function mapRowToApiTokenWithHash(row: ApiTokenRow): ApiTokenWithHash {
+export function mapRowToApiTokenWithHash(row: ApiTokenRow): ApiTokenWithHash {
   return {
     ...mapRowToApiToken(row),
     tokenHash: row.token_hash,

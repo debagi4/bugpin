@@ -1,3 +1,4 @@
+import '../fork/register.js'; // fork: Postgres when DATABASE_URL is set
 import { initDatabase, initSchema, runMigrations, closeDatabase } from '../database/database.js';
 import { usersRepo } from '../database/repositories/users.repo.js';
 import { twoFactorService } from '../services/two-factor.service.js';
