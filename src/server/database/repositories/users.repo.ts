@@ -10,7 +10,7 @@ import type { User, UserRole } from '@shared/types';
 
 // Database Row Type
 
-interface UserRow {
+export interface UserRow {
   id: string;
   email: string;
   password_hash: string;
@@ -31,7 +31,7 @@ interface UserRow {
 
 // Row to Entity Mapping
 
-function mapRowToUser(row: UserRow): User {
+export function mapRowToUser(row: UserRow): User {
   return {
     id: row.id,
     email: row.email,
@@ -49,14 +49,14 @@ function mapRowToUser(row: UserRow): User {
   };
 }
 
-function mapRowToUserWithPassword(row: UserRow): UserWithPassword {
+export function mapRowToUserWithPassword(row: UserRow): UserWithPassword {
   return {
     ...mapRowToUser(row),
     passwordHash: row.password_hash,
   };
 }
 
-function mapRowToUserWithInvitationToken(row: UserRow): UserWithInvitationToken {
+export function mapRowToUserWithInvitationToken(row: UserRow): UserWithInvitationToken {
   return {
     ...mapRowToUser(row),
     invitationToken: row.invitation_token,

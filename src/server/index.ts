@@ -1,3 +1,4 @@
+import './fork/register.js'; // fork: must run before the database opens
 import { createApp } from './app.js';
 import { initDatabase, initSchema, runMigrations, closeDatabase } from './database/database.js';
 import { authService } from './services/auth.service.js';
@@ -6,6 +7,7 @@ import { syncQueueService } from './services/integrations/sync-queue.service.js'
 import { settingsCacheService } from './services/settings-cache.service.js';
 import { initDefaultBrandingUrls } from './storage/files.js';
 import { initializeEE } from './utils/ee.js';
+import { initForkPlugins } from './fork/index.js';
 import { config } from './config.js';
 import { logger } from './utils/logger.js';
 import { MAX_REQUEST_BODY_SIZE } from './utils/request-limits.js';
@@ -87,6 +89,7 @@ async function main(): Promise<void> {
   } catch (error) {
     logger.warn('Failed to initialize Enterprise Edition', { error });
   }
+  await initForkPlugins(); // fork: S3 storage hook; must follow initializeEE()
 
   // Create and Start Server
 

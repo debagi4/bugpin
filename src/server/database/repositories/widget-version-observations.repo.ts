@@ -11,7 +11,7 @@ export interface RecentWidgetVersionObservation extends WidgetVersionObservation
   projectName: string;
 }
 
-interface ObservationRow {
+export interface ObservationRow {
   project_id: string;
   project_name: string;
   deployment_key: string;

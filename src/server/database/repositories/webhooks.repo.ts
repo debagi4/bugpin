@@ -5,7 +5,7 @@ import type { Webhook, WebhookEvent } from '@shared/types';
 
 // Database Row Type
 
-interface WebhookRow {
+export interface WebhookRow {
   id: string;
   project_id: string;
   name: string;
@@ -22,7 +22,7 @@ interface WebhookRow {
 
 // Row to Entity Mapping
 
-function mapRowToWebhook(row: WebhookRow): Webhook {
+export function mapRowToWebhook(row: WebhookRow): Webhook {
   return {
     id: row.id,
     projectId: row.project_id,

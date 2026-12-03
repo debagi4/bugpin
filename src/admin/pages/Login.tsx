@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../co
 import { Alert, AlertDescription } from '../components/ui/alert';
 import { Spinner } from '../components/ui/spinner';
 import { Separator } from '../components/ui/separator';
+import { SsoLogin } from '../fork/SsoLogin';
 
 const loginSchema = z.object({
   email: z.string().min(1, 'Email is required').email('Please enter a valid email address'),
@@ -116,6 +117,8 @@ export function Login() {
               onSignedIn={() => navigate('/')}
             />
           ) : (
+            // prettier-ignore
+            <SsoLogin>
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
               {error && (
                 <Alert variant="destructive">
@@ -186,6 +189,7 @@ export function Login() {
                 </>
               )}
             </form>
+            </SsoLogin>
           )}
         </CardContent>
       </Card>

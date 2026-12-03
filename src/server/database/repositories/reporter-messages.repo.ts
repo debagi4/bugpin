@@ -5,7 +5,7 @@ import type { IReporterMessagesRepository } from './interfaces.js';
 
 // Database Row Types
 
-interface ReporterMessageRow {
+export interface ReporterMessageRow {
   id: string;
   report_id: string;
   user_id: string;
@@ -17,7 +17,7 @@ interface ReporterMessageRow {
 
 // Row Mapping
 
-function mapRowToMessage(row: ReporterMessageRow): ReporterMessage {
+export function mapRowToMessage(row: ReporterMessageRow): ReporterMessage {
   return {
     id: row.id,
     reportId: row.report_id,

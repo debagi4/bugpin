@@ -6,11 +6,11 @@ import type {
   ProjectNotificationDefaults,
 } from '@shared/types';
 
-const toFlag = (value: boolean): number => (value ? 1 : 0);
+export const toFlag = (value: boolean): number => (value ? 1 : 0);
 
 // Database Row Types
 
-interface NotificationPreferencesRow {
+export interface NotificationPreferencesRow {
   id: string;
   user_id: string;
   project_id: string;
@@ -24,7 +24,7 @@ interface NotificationPreferencesRow {
   updated_at: string;
 }
 
-interface ProjectNotificationDefaultsRow {
+export interface ProjectNotificationDefaultsRow {
   id: string;
   project_id: string;
   default_notify_on_new_report: number;
@@ -39,7 +39,7 @@ interface ProjectNotificationDefaultsRow {
 
 // Row Mapping
 
-function mapRowToPreferences(row: NotificationPreferencesRow): NotificationPreferences {
+export function mapRowToPreferences(row: NotificationPreferencesRow): NotificationPreferences {
   return {
     id: row.id,
     userId: row.user_id,
@@ -55,7 +55,7 @@ function mapRowToPreferences(row: NotificationPreferencesRow): NotificationPrefe
   };
 }
 
-function mapRowToDefaults(row: ProjectNotificationDefaultsRow): ProjectNotificationDefaults {
+export function mapRowToDefaults(row: ProjectNotificationDefaultsRow): ProjectNotificationDefaults {
   return {
     id: row.id,
     projectId: row.project_id,

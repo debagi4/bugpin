@@ -22,7 +22,7 @@ import {
 
 // Database Row Type
 
-interface SettingRow {
+export interface SettingRow {
   key: string;
   value: string; // JSON string
   updated_at: string;
@@ -51,7 +51,7 @@ const DEFAULT_WIDGET_LAUNCHER_BUTTON: GlobalWidgetLauncherButtonSettings = {
   darkTextHoverColor: '#ffffff',
 };
 
-const DEFAULT_WIDGET_DIALOG: ThemeColors = {
+export const DEFAULT_WIDGET_DIALOG: ThemeColors = {
   lightButtonColor: '#02658D',
   lightTextColor: '#ffffff',
   lightButtonHoverColor: '#024F6F',
@@ -70,7 +70,7 @@ const DEFAULT_WIDGET_DIALOG: ThemeColors = {
   darkForegroundColor: '#fafafa',
 };
 
-const DEFAULT_SCREENSHOT: GlobalScreenshotSettings = {
+export const DEFAULT_SCREENSHOT: GlobalScreenshotSettings = {
   useScreenCaptureAPI: false,
   maxScreenshotSize: 10,
   maxImageUploadSizeMb: 10,
@@ -82,7 +82,7 @@ const DEFAULT_SCREENSHOT: GlobalScreenshotSettings = {
   recordingQuality: DEFAULT_RECORDING_QUALITY,
 };
 
-const DEFAULT_NOTIFICATIONS: NotificationDefaultSettings = {
+export const DEFAULT_NOTIFICATIONS: NotificationDefaultSettings = {
   emailEnabled: true,
   notifyOnNewReport: true,
   notifyOnStatusChange: true,
@@ -101,7 +101,7 @@ export const DEFAULT_BRANDING: BrandingSettings = {
   faviconDarkVersion: 'default',
 };
 
-const DEFAULT_REPORTER_NOTIFICATIONS: ReporterNotificationSettings = {
+export const DEFAULT_REPORTER_NOTIFICATIONS: ReporterNotificationSettings = {
   emailEnabled: true,
   notifyOnNewReport: true,
   notifyOnStatusChange: true,
@@ -110,12 +110,12 @@ const DEFAULT_REPORTER_NOTIFICATIONS: ReporterNotificationSettings = {
   messagingEnabled: true,
 };
 
-const DEFAULT_LANGUAGE: ProjectLanguageSettings = {
+export const DEFAULT_LANGUAGE: ProjectLanguageSettings = {
   mode: 'auto',
   defaultLanguage: 'en',
 };
 
-const DEFAULT_PRIVACY: PrivacySettings = {
+export const DEFAULT_PRIVACY: PrivacySettings = {
   euPrivacyMode: false,
 };
 
@@ -131,7 +131,7 @@ export const DEFAULT_ADMIN_BUTTON: AdminButtonColors = {
 };
 
 // Key mapping from camelCase to snake_case
-const KEY_MAP: Record<string, string> = {
+export const KEY_MAP: Record<string, string> = {
   appName: 'app_name',
   appUrl: 'app_url',
   retentionDays: 'retention_days',
@@ -358,7 +358,7 @@ export const settingsRepo = {
 /**
  * Convert snake_case to camelCase
  */
-function camelCase(str: string): string {
+export function camelCase(str: string): string {
   return str.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
 }
 
@@ -371,7 +371,7 @@ function normalizeGlobalLocalizedField(
   return wrapped ?? null;
 }
 
-function mergeGlobalWidgetLauncherButton(raw: unknown): GlobalWidgetLauncherButtonSettings {
+export function mergeGlobalWidgetLauncherButton(raw: unknown): GlobalWidgetLauncherButtonSettings {
   const incoming = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const merged: GlobalWidgetLauncherButtonSettings = {
     ...DEFAULT_WIDGET_LAUNCHER_BUTTON,

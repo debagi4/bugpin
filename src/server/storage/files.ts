@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { config } from '../config.js';
 import { generateFileId } from '../utils/id.js';
+import { getAvatarStore } from '../fork/avatar-store.js';
 import { logger } from '../utils/logger.js';
 import { getEEHooks } from '../utils/ee-hooks.js';
 import { filesRepo } from '../database/repositories/files.repo.js';
@@ -536,6 +537,9 @@ export interface SaveAvatarOptions {
  * Save an avatar to the filesystem
  */
 export async function saveAvatar(options: SaveAvatarOptions): Promise<SavedFile> {
+  const avatarStore = getAvatarStore(); // fork: S3 plugin
+  if (avatarStore) return avatarStore.save(options);
+
   const { userId, mimeType, data } = options;
 
   // Generate unique filename
@@ -586,6 +590,9 @@ export async function saveAvatar(options: SaveAvatarOptions): Promise<SavedFile>
  * Delete user's avatar
  */
 export function deleteAvatar(userId: string, filename: string): boolean {
+  const avatarStore = getAvatarStore(); // fork: S3 plugin
+  if (avatarStore) return avatarStore.delete(userId, filename);
+
   try {
     const filePath = path.join(config.avatarsDir, userId, filename);
     if (!fs.existsSync(filePath)) return false;
@@ -602,6 +609,9 @@ export function deleteAvatar(userId: string, filename: string): boolean {
  * Delete all avatars for a user
  */
 export function deleteAllAvatars(userId: string): number {
+  const avatarStore = getAvatarStore(); // fork: S3 plugin
+  if (avatarStore) return avatarStore.deleteAll(userId);
+
   let count = 0;
   const userDir = path.join(config.avatarsDir, userId);
 

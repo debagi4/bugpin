@@ -16,7 +16,7 @@ import { UNASSIGNED_FILTER } from '@shared/types';
 
 // Database Row Type
 
-interface ReportRow {
+export interface ReportRow {
   id: string;
   project_id: string;
   source: 'widget' | 'manual';
@@ -55,7 +55,7 @@ function mapRowLocale(value: string | null | undefined): LocaleCode {
   return normalizeLocale(value) ?? 'en';
 }
 
-function mapRowToReport(row: ReportRow & { project_name?: string }): Report {
+export function mapRowToReport(row: ReportRow & { project_name?: string }): Report {
   const assignee: ReportAssignee | undefined = row.assignee_id
     ? {
         id: row.assignee_id,

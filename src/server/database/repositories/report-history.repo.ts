@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { getDb } from '../database.js';
 import type { ReportHistoryAction, ReportHistoryEntry } from '@shared/types';
 
-interface ReportHistoryRow {
+export interface ReportHistoryRow {
   id: string;
   report_id: string;
   user_id: string | null;
@@ -13,7 +13,7 @@ interface ReportHistoryRow {
   created_at: string;
 }
 
-function mapRowToEntry(row: ReportHistoryRow): ReportHistoryEntry {
+export function mapRowToEntry(row: ReportHistoryRow): ReportHistoryEntry {
   return {
     id: row.id,
     reportId: row.report_id,

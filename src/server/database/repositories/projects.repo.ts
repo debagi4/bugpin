@@ -12,7 +12,7 @@ import {
 
 // Database Row Type
 
-interface ProjectRow {
+export interface ProjectRow {
   id: string;
   name: string;
   api_key_hash: string;
@@ -57,7 +57,7 @@ function applySettingsDefaults(settings: ProjectSettings): ProjectSettings {
   return next;
 }
 
-function mapRowToProject(row: ProjectRow): Project {
+export function mapRowToProject(row: ProjectRow): Project {
   const parsed = JSON.parse(row.settings) as ProjectSettings;
   return {
     id: row.id,
