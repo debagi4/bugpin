@@ -20,6 +20,12 @@
 
 - `DATABASE_URL=postgres://user:pass@host:5432/bugpin` — вместо SQLite. Схема создаётся и
   мигрируется при старте. Без S3 медиа и аватары по-прежнему пишутся в `DATA_DIR`.
+- TLS задаётся в самом URL: `?sslmode=verify-full&sslrootcert=/certs/pg-ca.crt`, где
+  `sslrootcert` — путь к CA-сертификату сервера внутри контейнера (смонтируйте файл или
+  secret, читаемый пользователем `bun`). Без `sslmode` соединение идёт **без шифрования**,
+  даже если сервер поддерживает TLS. `sslmode=require` шифрует, но не проверяет сертификат.
+  Для сертификата от публичного CA достаточно `sslmode=verify-full`. URL используют пул,
+  поток синхронных запросов и импорт из SQLite.
 - `SECRET_KEY` (≥ 32 символов) — секрет инстанции вместо файла `DATA_DIR/.secret`; им
   шифруются сохранённые секреты (2FA, токены интеграций). Обязателен при `DATABASE_URL` +
   `S3_BUCKET`. При переезде возьмите содержимое старого `.secret`: с другим ключом 2FA и
@@ -99,6 +105,19 @@ bun run test:fork                 # 4 (S3-тест — при TEST_S3_ENDPOINT)
 - **апстримные `tests/server/repositories.test.ts` и др. под Postgres** — поведение PG-порта
   отличается от SQLite; эти тесты апстрима идут на Postgres без изменений.
 - **`tests/fork/oidc.test.ts`** — сломалась сессия/логин в `auth.service.ts` или `auth.ts`.
+
+## Образ
+
+`.github/workflows/fork-image.yml` собирает образ только по тегам `fork-*`: прогоняет
+typecheck и тесты форка (с Postgres) и публикует `ghcr.io/<owner>/bugpin:<версия>` и `:latest`.
+
+```bash
+git tag -a fork-1.3.1-2 -m "…" && git push origin fork-1.3.1-2   # -> :1.3.1-2
+```
+
+Версия — `<версия апстрима>-<номер сборки форка>`. Теги `v*.*.*` не ставьте: на них
+завязаны релизные workflow апстрима (в форке отключены через `gh workflow disable`, как и
+CI апстрима, которому нужен EE).
 
 ## Локальное окружение для тестов
 
