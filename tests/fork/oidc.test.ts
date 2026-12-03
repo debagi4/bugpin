@@ -27,7 +27,7 @@ const REDIRECT_URI = 'http://bugpin.test/api/auth/oidc/callback';
 
 interface Identity {
   email: string;
-  email_verified?: boolean;
+  email_verified?: boolean | string;
 }
 
 let identity: Identity = { email: 'alice@example.com', email_verified: true };
@@ -239,6 +239,45 @@ describe('OIDC sign-in', () => {
     identity = { email: 'alice@example.com', email_verified: false };
     const response = await signIn();
     expect(response.headers.get('location')).toBe('/admin/login?sso_error=email_unverified');
+  });
+
+  it('accepts a verified email sent as the string "true"', async () => {
+    await createUser('alice@example.com');
+    identity = { email: 'alice@example.com', email_verified: 'true' };
+    const response = await signIn();
+    expect(response.headers.get('location')).toBe('/admin/');
+  });
+
+  it('accepts a pending invitation and retires the invitation link', async () => {
+    const invited = await usersRepo.createInvited({
+      email: 'alice@example.com',
+      name: 'Alice',
+      role: 'editor',
+      invitationToken: 'invite-token',
+      invitationTokenExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    expect(invited.isActive).toBe(false);
+
+    const response = await signIn();
+
+    expect(response.headers.get('location')).toBe('/admin/');
+    const user = await usersRepo.findById(invited.id);
+    expect(user).toMatchObject({ isActive: true, invitationAcceptedAt: expect.any(String) });
+    expect(await usersRepo.findByInvitationToken('invite-token')).toBeNull();
+    expect((await authService.login('alice@example.com', '')).success).toBe(false);
+  });
+
+  it('keeps a disabled account disabled even if it was once invited', async () => {
+    const invited = await usersRepo.createInvited({
+      email: 'alice@example.com',
+      name: 'Alice',
+      invitationToken: 'invite-token',
+      invitationTokenExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    await usersRepo.acceptInvitation(invited.id, 'invite-token', 'hash');
+    await usersRepo.update(invited.id, { isActive: false });
+    const response = await signIn();
+    expect(response.headers.get('location')).toBe('/admin/login?sso_error=account_disabled');
   });
 
   it('refuses disabled accounts', async () => {

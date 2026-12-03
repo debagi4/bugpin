@@ -10,6 +10,7 @@ import { rateLimiter } from '../../middleware/rate-limit.js';
 import { getClientIp } from '../../utils/client-ip.js';
 import { logger } from '../../utils/logger.js';
 import type { ForkConfig } from '../config.js';
+import type { User } from '@shared/types';
 import { localLoginAllowed } from '../login-policy.js';
 
 type OidcConfig = NonNullable<ForkConfig['oidc']>;
@@ -42,6 +43,21 @@ interface PendingFlow {
  * account. The provider is responsible for MFA, so BugPin's own second factor is not asked
  * for. A successful sign-in creates the same session as a password sign-in.
  */
+/**
+ * An invited user who has not set a password yet is inactive. Signing in through the
+ * provider proves the address just like the invitation link would, so it accepts the
+ * invitation: the account is activated without a local password and the link stops
+ * working. The token is replaced first because upstream only accepts by token.
+ */
+async function acceptInvitation(user: User): Promise<User | null> {
+  const token = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + 60_000).toISOString();
+  if (!(await usersRepo.updateInvitationToken(user.id, token, expiresAt))) return null;
+  const accepted = await usersRepo.acceptInvitation(user.id, token, '');
+  if (accepted) logger.info('Invitation accepted through OIDC', { userId: user.id });
+  return accepted;
+}
+
 export function createOidcRoutes(settings: OidcConfig): Hono {
   const routes = new Hono();
   let discovered: Promise<oidc.Configuration> | null = null;
@@ -152,7 +168,9 @@ export function createOidcRoutes(settings: OidcConfig): Hono {
         }
         if (typeof claims.email !== 'string' || !claims.email.trim())
           return fail(c, 'email_missing');
-        if (settings.requireVerifiedEmail && claims.email_verified !== true) {
+        // Some providers (e.g. Cognito userinfo) send the claim as the string "true"
+        const verified = claims.email_verified === true || claims.email_verified === 'true';
+        if (settings.requireVerifiedEmail && !verified) {
           logger.warn('OIDC sign-in refused: email not verified by the provider', {
             email: claims.email,
           });
@@ -166,10 +184,13 @@ export function createOidcRoutes(settings: OidcConfig): Hono {
         return fail(c, 'failed');
       }
 
-      const user = await usersRepo.findByEmail(email);
+      let user = await usersRepo.findByEmail(email);
       if (!user) {
         logger.warn('OIDC sign-in refused: no BugPin account', { email });
         return fail(c, 'no_account');
+      }
+      if (!user.isActive && user.invitationSentAt && !user.invitationAcceptedAt) {
+        user = (await acceptInvitation(user)) ?? user;
       }
       if (!user.isActive) {
         logger.warn('OIDC sign-in refused: account disabled', { userId: user.id });

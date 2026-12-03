@@ -9,6 +9,14 @@ import { generateId, generateApiKey } from '../../../utils/id.js';
 import { hashApiKey } from '../../../utils/crypto.js';
 import { pg } from '../client.js';
 
+/**
+ * Upstream rewrites positions in synchronous loops that nothing can interleave with; on
+ * Postgres create() and reorder() take this transaction lock so they apply one at a time.
+ */
+async function lockPositions(): Promise<void> {
+  await pg.run('SELECT pg_advisory_xact_lock(4242002)');
+}
+
 export const pgProjectsRepo: typeof projectsRepo = {
   async create(data) {
     const id = generateId('proj');
@@ -26,6 +34,7 @@ export const pgProjectsRepo: typeof projectsRepo = {
         );
       }
 
+      await lockPositions();
       // Shift all existing projects down by 1 position
       await pg.run(
         'UPDATE projects SET position = position + 1, updated_at = ? WHERE deleted_at IS NULL',
@@ -131,14 +140,17 @@ export const pgProjectsRepo: typeof projectsRepo = {
 
   async reorder(projectIds) {
     const now = new Date().toISOString();
-    for (let i = 0; i < projectIds.length; i++) {
-      await pg.run(
-        'UPDATE projects SET position = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
-        i,
-        now,
-        projectIds[i]
-      );
-    }
+    await pg.transaction(async () => {
+      await lockPositions();
+      for (let i = 0; i < projectIds.length; i++) {
+        await pg.run(
+          'UPDATE projects SET position = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
+          i,
+          now,
+          projectIds[i]
+        );
+      }
+    });
   },
 
   async existsAll(projectIds) {

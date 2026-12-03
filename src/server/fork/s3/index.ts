@@ -112,9 +112,10 @@ export function createS3StorageProvider(
     },
 
     async testConnection() {
-      // A missing object answers 404; bad credentials or an unknown bucket throw
+      // Listing throws for bad credentials and for a missing bucket (HEAD of an object
+      // answers 404 either way, so exists() cannot tell them apart)
       return attempt('connection test', async () => {
-        await client.exists('.bugpin-connection-test');
+        await client.list({ maxKeys: 1 });
       });
     },
 

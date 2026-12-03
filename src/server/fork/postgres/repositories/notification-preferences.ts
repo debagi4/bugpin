@@ -92,12 +92,13 @@ export const pgNotificationPreferencesRepo: typeof notificationPreferencesRepo =
 
     // Create with defaults from project, then global defaults
     const defaults = await projectNotificationDefaultsRepo.findByProject(projectId);
-    await pg.run(
+    const inserted = await pg.run(
       `INSERT INTO notification_preferences (
         id, user_id, project_id,
         notify_on_new_report, notify_on_status_change, notify_on_priority_change, notify_on_assignment,
         notify_on_deletion, email_enabled, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (user_id, project_id) DO NOTHING`,
       randomUUID(),
       userId,
       projectId,
@@ -132,6 +133,8 @@ export const pgNotificationPreferencesRepo: typeof notificationPreferencesRepo =
       now,
       now
     );
+    // A concurrent call created the row in between: apply these preferences to it
+    if (inserted.changes === 0) return this.upsert(userId, projectId, preferences, globalDefaults);
     return (await this.findByUserAndProject(userId, projectId))!;
   },
 
@@ -188,13 +191,14 @@ export const pgProjectNotificationDefaultsRepo: typeof projectNotificationDefaul
       return (await this.findByProject(projectId))!;
     }
 
-    await pg.run(
+    const inserted = await pg.run(
       `INSERT INTO project_notification_defaults (
         id, project_id,
         default_notify_on_new_report, default_notify_on_status_change,
         default_notify_on_priority_change, default_notify_on_assignment,
         default_notify_on_deletion, default_email_enabled, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (project_id) DO NOTHING`,
       randomUUID(),
       projectId,
       (defaults.defaultNotifyOnNewReport ?? true) ? 1 : 0,
@@ -206,6 +210,8 @@ export const pgProjectNotificationDefaultsRepo: typeof projectNotificationDefaul
       now,
       now
     );
+    // A concurrent call created the row in between: apply these defaults to it
+    if (inserted.changes === 0) return this.upsert(projectId, defaults);
     return (await this.findByProject(projectId))!;
   },
 

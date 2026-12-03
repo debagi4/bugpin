@@ -48,7 +48,9 @@
   (аварийный вход; ссылка «Administrator sign-in with password» на странице логина).
 
 Поведение: войти может только уже существующий пользователь BugPin (заведённый или
-приглашённый админом); сопоставление — по email, подтверждённому провайдером. MFA —
+приглашённый админом); сопоставление — по email, подтверждённому провайдером. Вход через
+SSO принимает ожидающее приглашение: аккаунт активируется без локального пароля, ссылка из
+письма перестаёт работать. MFA —
 на стороне провайдера, встроенная 2FA BugPin при входе через SSO не запрашивается.
 
 ## Где форк трогает апстрим
@@ -57,19 +59,19 @@
 В апстримных файлах только точечные вставки (помечены `// fork`), их и придётся смотреть
 при конфликтах ребейза:
 
-| Файл                                                               | Что                                                          |
-| ------------------------------------------------------------------ | ------------------------------------------------------------ |
-| `src/server/database/database.ts`                                  | 5 хуков `getExternalDatabase()` в жизненном цикле БД         |
-| `src/server/config.ts`                                             | `SECRET_KEY` из окружения вместо `.secret`                   |
-| `src/server/storage/files.ts`, `src/server/routes/api/users.ts`    | хуки `getAvatarStore()`: аватары в S3                        |
-| `src/server/database/repositories/*.repo.ts`                       | `export` у приватных мапперов/типов строк (ничего больше)    |
-| `src/server/index.ts`                                              | `import './fork/register.js'`, `initForkPlugins()`           |
-| `src/server/scripts/reset-*.ts`                                    | `import '../fork/register.js'`                               |
-| `src/server/routes/index.ts`                                       | монтирование роутов плагинов                                 |
-| `src/server/routes/api/auth.ts`                                    | вынесен и экспортирован `setSessionCookie()`                 |
-| `src/server/services/auth.service.ts`                              | экспорт `createSessionForUser`, проверка `localLoginAllowed` |
-| `src/admin/pages/Login.tsx`                                        | обёртка `<SsoLogin>` вокруг формы                            |
-| `package.json`, `src/server/package.json`, `knip.json`, `bun.lock` | скрипты тестов, `openid-client`                              |
+| Файл                                                               | Что                                                                         |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `src/server/database/database.ts`                                  | 5 хуков `getExternalDatabase()` в жизненном цикле БД                        |
+| `src/server/config.ts`                                             | `SECRET_KEY` из окружения вместо `.secret`                                  |
+| `src/server/storage/files.ts`, `src/server/routes/api/users.ts`    | хуки `getAvatarStore()`: аватары в S3                                       |
+| `src/server/database/repositories/*.repo.ts`                       | `export` у приватных мапперов/типов строк (ничего больше)                   |
+| `src/server/index.ts`                                              | `import './fork/register.js'`, `initForkPlugins()`, `await closeDatabase()` |
+| `src/server/scripts/reset-*.ts`                                    | `import '../fork/register.js'`                                              |
+| `src/server/routes/index.ts`                                       | монтирование роутов плагинов                                                |
+| `src/server/routes/api/auth.ts`                                    | вынесен и экспортирован `setSessionCookie()`                                |
+| `src/server/services/auth.service.ts`                              | экспорт `createSessionForUser`, проверка `localLoginAllowed`                |
+| `src/admin/pages/Login.tsx`                                        | обёртка `<SsoLogin>` вокруг формы                                           |
+| `package.json`, `src/server/package.json`, `knip.json`, `bun.lock` | скрипты тестов, `openid-client`                                             |
 
 ## Ребейз на новый апстрим
 

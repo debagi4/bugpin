@@ -111,12 +111,12 @@ async function main(): Promise<void> {
   syncQueueService.start();
 
   // Graceful shutdown
-  const shutdown = (): void => {
+  const shutdown = async (): Promise<void> => {
     logger.info('Shutting down server...');
     cleanupService.stopCleanupScheduler();
     syncQueueService.stop();
     server.stop();
-    closeDatabase();
+    await closeDatabase(); // fork: lets the Postgres pool drain
     logger.info('Server shutdown complete');
     process.exit(0);
   };
