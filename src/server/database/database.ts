@@ -619,12 +619,9 @@ export async function runMigrations(): Promise<void> {
 /**
  * Close the database connection
  */
-export function closeDatabase(): void {
-  const external = getExternalDatabase(); // fork: Postgres plugin
-  if (external) {
-    void external.close();
-    return;
-  }
+export function closeDatabase(): void | Promise<void> {
+  const external = getExternalDatabase(); // fork: Postgres plugin, closes asynchronously
+  if (external) return external.close();
 
   if (db) {
     db.close();

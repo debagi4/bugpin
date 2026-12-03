@@ -86,7 +86,7 @@ function loadConfig() {
   const secretKey =
     isDevelopment || isTest
       ? 'development-secret-key-for-local-testing-only'
-      : (readEnv('SECRET_KEY') ?? getSecretKey(dataDir)); // fork: SECRET_KEY instead of .secret
+      : (readEnv('SECRET_KEY')?.trim() ?? getSecretKey(dataDir)); // fork: SECRET_KEY instead of .secret
 
   const env = {
     nodeEnv,

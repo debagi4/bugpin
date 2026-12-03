@@ -4,6 +4,7 @@
  * server (SeaweedFS does); TEST_S3_BUCKET overrides the default name.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
+import { S3Client } from 'bun';
 import * as fs from 'fs';
 import * as path from 'path';
 import { tmpdir } from 'os';
@@ -60,6 +61,8 @@ describe.skipIf(!endpoint)('S3 media storage', () => {
     await initDatabase();
     await initSchema();
     await runMigrations();
+    // Writing creates the bucket on SeaweedFS/MinIO test servers
+    await new S3Client(s3).write('.bugpin-test-bucket', '');
   });
 
   afterAll(() => {
@@ -100,6 +103,14 @@ describe.skipIf(!endpoint)('S3 media storage', () => {
     const result = await createS3StorageProvider({
       ...s3,
       secretAccessKey: 'wrong',
+    }).testConnection();
+    expect(result.success).toBe(false);
+  });
+
+  it('fails the connection test for a missing bucket', async () => {
+    const result = await createS3StorageProvider({
+      ...s3,
+      bucket: `bugpin-missing-${Date.now()}`,
     }).testConnection();
     expect(result.success).toBe(false);
   });
