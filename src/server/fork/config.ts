@@ -10,7 +10,7 @@ import { z } from 'zod';
  *                           S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_VIRTUAL_HOSTED_STYLE)
  *   OIDC_ISSUER             enable "Sign in with SSO" (plus OIDC_CLIENT_ID, OIDC_CLIENT_SECRET,
  *                           OIDC_REDIRECT_URI, OIDC_SCOPES, OIDC_BUTTON_LABEL,
- *                           OIDC_REQUIRE_VERIFIED_EMAIL, OIDC_ONLY)
+ *                           OIDC_REQUIRE_VERIFIED_EMAIL, OIDC_ONLY, OIDC_ROLES_CLAIM)
  */
 
 const optional = z
@@ -47,6 +47,10 @@ const schema = z
     OIDC_REQUIRE_VERIFIED_EMAIL: flag(true),
     // Disable password and passkey sign-in for everyone except ADMIN_EMAIL (break-glass)
     OIDC_ONLY: flag(false),
+    // Dotted path to the user's roles in the token, e.g. resource_access.bugpin.roles for
+    // Keycloak client roles. When set, users with an admin/editor/viewer role there are
+    // created on first sign-in and get that role on every sign-in; others are refused.
+    OIDC_ROLES_CLAIM: optional,
 
     // Read by upstream config.ts; checked here only for the stateless mode below
     SECRET_KEY: optional,
@@ -102,6 +106,7 @@ function load() {
           buttonLabel: env.OIDC_BUTTON_LABEL,
           requireVerifiedEmail: env.OIDC_REQUIRE_VERIFIED_EMAIL,
           only: env.OIDC_ONLY,
+          rolesClaim: env.OIDC_ROLES_CLAIM,
         }
       : null,
   };

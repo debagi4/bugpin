@@ -16,6 +16,7 @@ const ERRORS: Record<string, string> = {
   email_missing: 'Your identity provider did not share an email address.',
   email_unverified: 'Your identity provider has not verified your email address.',
   no_account: 'There is no BugPin account for your email address. Ask an administrator to add you.',
+  no_role: 'Your account has no access to BugPin. Ask an administrator to grant you a BugPin role.',
   account_disabled: 'Your account is disabled.',
 };
 
