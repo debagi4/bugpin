@@ -16,6 +16,7 @@ const LOCALE_LABELS: Record<LocaleCode, string> = {
   ja: '日本語 (JP)',
   'pt-BR': 'Português (BR)',
   zh: '中文 (简体) (CN)',
+  ru: 'Русский', // fork
 };
 
 const PREFERRED_LOCALE_STORAGE_KEY = 'bugpin.admin.localizedTextEditor.preferredLocale';

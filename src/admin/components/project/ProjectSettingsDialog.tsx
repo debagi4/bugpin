@@ -71,6 +71,7 @@ const LOCALE_DISPLAY_LABELS: Record<LocaleCode, string> = {
   ja: '日本語 (JP)',
   'pt-BR': 'Português (BR)',
   zh: '中文 (简体) (CN)',
+  ru: 'Русский', // fork
 };
 
 import type { NotificationDefaultSettings } from '@shared/types';

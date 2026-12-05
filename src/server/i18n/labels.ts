@@ -15,6 +15,7 @@ export const statusLabels: Record<LocaleCode, Record<ReportStatus, string>> = {
     closed: 'Fechado',
   },
   zh: { open: '待处理', in_progress: '处理中', resolved: '已解决', closed: '已关闭' },
+  ru: { open: 'Открыт', in_progress: 'В работе', resolved: 'Решён', closed: 'Закрыт' }, // fork
 };
 
 export const priorityLabels: Record<LocaleCode, Record<ReportPriority, string>> = {
@@ -39,6 +40,14 @@ export const priorityLabels: Record<LocaleCode, Record<ReportPriority, string>> 
   ja: { lowest: '最低', low: '低', medium: '中', high: '高', highest: '最高' },
   'pt-BR': { lowest: 'Mínima', low: 'Baixa', medium: 'Média', high: 'Alta', highest: 'Máxima' },
   zh: { lowest: '最低', low: '低', medium: '中', high: '高', highest: '最高' },
+  // fork
+  ru: {
+    lowest: 'Очень низкий',
+    low: 'Низкий',
+    medium: 'Средний',
+    high: 'Высокий',
+    highest: 'Очень высокий',
+  },
 };
 
 export function getStatusLabel(status: ReportStatus, locale: LocaleCode): string {

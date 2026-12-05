@@ -8,6 +8,7 @@ import it from './it.js';
 import ja from './ja.js';
 import ptBR from './pt-BR.js';
 import zh from './zh.js';
+import ru from './ru.js'; // fork
 
 export const reporterPriorityChange: ReporterTemplateDefaults = {
   en,
@@ -19,4 +20,5 @@ export const reporterPriorityChange: ReporterTemplateDefaults = {
   ja,
   'pt-BR': ptBR,
   zh,
+  ru, // fork
 };

@@ -63,6 +63,7 @@ const LOCALE_OPTIONS: { code: string; label: string }[] = [
   { code: 'ja', label: '日本語 (JP)' },
   { code: 'pt-BR', label: 'Português (BR)' },
   { code: 'zh', label: '中文 (简体) (CN)' },
+  { code: 'ru', label: 'Русский' }, // fork
 ];
 
 declare global {
