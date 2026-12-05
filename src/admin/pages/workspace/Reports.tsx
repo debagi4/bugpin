@@ -72,6 +72,7 @@ import {
 } from '../../components/ui/tooltip';
 import { formatDate as formatAbsoluteDate } from '../../lib/utils';
 import type { ManualReportChannel, Report, User } from '@shared/types';
+import { ReportsBoard, ReportsViewToggle, useReportsView } from '../../fork/ReportsBoard'; // fork
 
 interface Project {
   licenseLocked?: boolean;
@@ -143,6 +144,7 @@ export function Reports() {
   );
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [view, setView] = useReportsView(); // fork
 
   const page = parseInt(searchParams.get('page') || '1');
   const status = searchParams.get('status') || '';
@@ -186,6 +188,7 @@ export function Reports() {
       const response = await api.get('/reports', { params });
       return response.data;
     },
+    enabled: view === 'list', // fork
   });
 
   const selectedReadOnly =
@@ -423,6 +426,14 @@ export function Reports() {
           <h1 className="text-2xl font-bold">Reports</h1>
           <p className="text-muted-foreground">Manage bug reports</p>
         </div>
+        {/* fork */}
+        <ReportsViewToggle
+          view={view}
+          onChange={(next) => {
+            setSelectedIds(new Set());
+            setView(next);
+          }}
+        />
         {canManageReports && (
           <Button onClick={openCreateDialog} className="sm:shrink-0">
             Create Report
@@ -909,8 +920,23 @@ export function Reports() {
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* fork */}
+      {view === 'board' && (
+        <ReportsBoard
+          filters={{
+            status,
+            priority,
+            projectId,
+            assignedTo,
+            source,
+            search: searchParams.get('search') || '',
+          }}
+          canManage={canManageReports}
+        />
+      )}
+
       {/* Reports — mobile card list */}
-      <div className="md:hidden space-y-3">
+      <div className={view === 'board' ? 'hidden' : 'md:hidden space-y-3' /* fork */}>
         {isLoading ? (
           <div className="flex justify-center py-12">
             <Spinner className="text-primary" />
@@ -998,7 +1024,7 @@ export function Reports() {
       </div>
 
       {/* Reports table */}
-      <Card className="hidden md:block">
+      <Card className={view === 'board' ? 'hidden' : 'hidden md:block' /* fork */}>
         <Table>
           <TableHeader>
             <TableRow>
