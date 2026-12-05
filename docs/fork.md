@@ -79,7 +79,7 @@ Keycloak: в клиенте `bugpin` → Roles создайте роли `admin`
 
 ## Где форк трогает апстрим
 
-Весь код форка — в `src/server/fork/`, `src/admin/fork/`, `tests/fork/`, `docs/fork.md`.
+Весь код форка — в `src/server/fork/`, `src/admin/fork/`, `tests/fork/`, `src/admin/tests/fork/`, `docs/fork.md`.
 В апстримных файлах только точечные вставки (помечены `// fork`), их и придётся смотреть
 при конфликтах ребейза:
 
@@ -95,6 +95,7 @@ Keycloak: в клиенте `bugpin` → Roles создайте роли `admin`
 | `src/server/routes/api/auth.ts`                                    | вынесен и экспортирован `setSessionCookie()`                                |
 | `src/server/services/auth.service.ts`                              | экспорт `createSessionForUser`, проверка `localLoginAllowed`                |
 | `src/admin/pages/Login.tsx`                                        | обёртка `<SsoLogin>` вокруг формы                                           |
+| `src/admin/pages/workspace/Reports.tsx`                            | переключатель «List/Board», `<ReportsBoard>`, скрытие списка в режиме доски |
 | `package.json`, `src/server/package.json`, `knip.json`, `bun.lock` | скрипты тестов, `openid-client`                                             |
 
 ## Ребейз на новый апстрим
