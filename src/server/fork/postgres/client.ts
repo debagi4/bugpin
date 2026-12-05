@@ -17,8 +17,17 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 let pool: SQL | null = null;
 const currentTransaction = new AsyncLocalStorage<SQL>();
 
+/**
+ * Connection budget per process: this pool plus one connection of the syncQuery() worker.
+ * Bun.SQL defaults to 10 connections that never close when idle, so after one burst the pool
+ * alone held the whole per-user limit of a managed Postgres (often 10) and the worker could
+ * not connect. Keep POOL_MAX + 1 below the database user's connection limit.
+ */
+const POOL_MAX = 8;
+const POOL_IDLE_TIMEOUT_S = 30;
+
 export function connectPostgres(url: string): SQL {
-  pool = new SQL(url);
+  pool = new SQL(url, { max: POOL_MAX, idleTimeout: POOL_IDLE_TIMEOUT_S });
   return pool;
 }
 
