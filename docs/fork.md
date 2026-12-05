@@ -96,6 +96,7 @@ Keycloak: в клиенте `bugpin` → Roles создайте роли `admin`
 | `src/server/services/auth.service.ts`                              | экспорт `createSessionForUser`, проверка `localLoginAllowed`                |
 | `src/admin/pages/Login.tsx`                                        | обёртка `<SsoLogin>` вокруг формы                                           |
 | `src/admin/pages/workspace/Reports.tsx`                            | переключатель «List/Board», `<ReportsBoard>`, скрытие списка в режиме доски |
+| локаль `ru`: `shared/types.ts`, `i18n/*`, списки языков в админке  | строки `ru` с `// fork`; переводы — новые файлы `ru.ts`                     |
 | `package.json`, `src/server/package.json`, `knip.json`, `bun.lock` | скрипты тестов, `openid-client`                                             |
 
 ## Ребейз на новый апстрим

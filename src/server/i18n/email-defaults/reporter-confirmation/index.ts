@@ -7,6 +7,7 @@ import es from './es.js';
 import it from './it.js';
 import ja from './ja.js';
 import zh from './zh.js';
+import ru from './ru.js'; // fork
 
 export const reporterConfirmation: ReporterTemplateDefaults = {
   en,
@@ -17,4 +18,5 @@ export const reporterConfirmation: ReporterTemplateDefaults = {
   it,
   ja,
   zh,
+  ru, // fork
 };

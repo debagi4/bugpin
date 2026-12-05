@@ -85,12 +85,19 @@ describe('normalizeLocale', () => {
   });
 
   describe('unsupported primary tags resolve to null', () => {
+    // fork
+    it('resolves ru and ru-RU to ru', () => {
+      expect(normalizeLocale('ru')).toBe('ru');
+      expect(normalizeLocale('ru-RU')).toBe('ru');
+    });
+
     it('returns null for pt-BR', () => {
       expect(normalizeLocale('pt-BR')).toBeNull();
     });
 
-    it('returns null for ru, ar, ko, pl, cs', () => {
-      expect(normalizeLocale('ru')).toBeNull();
+    // fork: ru is supported, uk takes its place here
+    it('returns null for uk, ar, ko, pl, cs', () => {
+      expect(normalizeLocale('uk')).toBeNull();
       expect(normalizeLocale('ar')).toBeNull();
       expect(normalizeLocale('ko')).toBeNull();
       expect(normalizeLocale('pl')).toBeNull();

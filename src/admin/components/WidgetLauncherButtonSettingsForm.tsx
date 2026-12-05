@@ -25,6 +25,7 @@ const TOOLTIP_BUILTIN_PREVIEW = {
   it: 'Hai trovato un bug?',
   ja: 'バグを見つけましたか？',
   zh: '发现 bug 了？',
+  ru: 'Нашли баг?', // fork
 } as const;
 
 // Available icons for the button

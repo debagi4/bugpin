@@ -30,6 +30,7 @@ const localizedStringWithEnSchema = z.object({
   it: z.string().optional(),
   ja: z.string().optional(),
   zh: z.string().optional(),
+  ru: z.string().optional(), // fork
 });
 
 const localizedStringSchema = z.object({
@@ -41,6 +42,7 @@ const localizedStringSchema = z.object({
   it: z.string().optional(),
   ja: z.string().optional(),
   zh: z.string().optional(),
+  ru: z.string().optional(), // fork
 });
 
 const buttonSettingsSchema = z.object({

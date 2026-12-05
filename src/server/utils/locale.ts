@@ -28,7 +28,8 @@ export function normalizeLocale(input: unknown): LocaleCode | null {
     primary === 'nl' ||
     primary === 'es' ||
     primary === 'it' ||
-    primary === 'ja'
+    primary === 'ja' ||
+    primary === 'ru' // fork
   ) {
     return primary;
   }

@@ -9,4 +9,5 @@ export const tooltipLauncherDefaults: Record<LocaleCode, string> = {
   it: 'Hai trovato un bug?',
   ja: 'バグを見つけましたか？',
   zh: '发现 bug 了？',
+  ru: 'Нашли баг?', // fork
 };

@@ -8,6 +8,7 @@ import es from './locales/es.js';
 import it from './locales/it.js';
 import ja from './locales/ja.js';
 import zh from './locales/zh.js';
+import ru from './locales/ru.js'; // fork
 import { normalizeLocale } from './normalize.js';
 import { resolveLiveSwitch } from './detect.js';
 
@@ -23,6 +24,7 @@ const catalogs: Record<LocaleCode, LocaleCatalog> = {
   it,
   ja,
   zh,
+  ru, // fork
 };
 
 const enCatalog: EnCatalog = en;

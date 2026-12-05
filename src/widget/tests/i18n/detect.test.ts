@@ -90,7 +90,7 @@ describe('detectLocale', () => {
         detectLocale({
           mode: 'auto',
           projectDefault: 'de',
-          navigatorLanguages: ['pt-BR', 'ru-RU', 'ja-JP'],
+          navigatorLanguages: ['pt-BR', 'uk-UA', 'ja-JP'], // fork: ru is supported
         })
       ).toBe('ja');
     });
